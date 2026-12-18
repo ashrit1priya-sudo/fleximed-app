@@ -14,7 +14,7 @@
   try {
     if (window.supabase && C.supabaseUrl) {
       FM.sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey, {
-        auth: { persistSession: true, autoRefreshToken: true, storageKey: 'fm_auth' }
+        auth: { persistSession: true, autoRefreshToken: true, storageKey: document.body && document.body.classList.contains('admin') ? 'fm_admin_auth' : 'fm_auth' }
       });
     }
   } catch (e) { console.warn('Backend unavailable', e); }
