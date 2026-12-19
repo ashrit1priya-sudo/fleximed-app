@@ -19,6 +19,11 @@
   if (qs.get('ref')) LS.set('ref', qs.get('ref').slice(0, 40));
   if (qs.get('region') && FM.packs[qs.get('region')]) { S.region = qs.get('region'); LS.set('region', S.region); }
   S.ref = LS.get('ref', null);
+  if (qs.get('demo') != null && !S.profile) {
+    if (!S.region) { S.region = 'global'; LS.set('region', 'global'); }
+    LS.set('lang', qs.get('lang') && window.FM_LANGS[qs.get('lang')] ? qs.get('lang') : (S.region === 'global' ? 'en' : FM.pack(S.region).defaultLang));
+    S.autoDemo = true;
+  }
   FM.lang = LS.get('lang', null) || (S.region ? FM.pack(S.region).defaultLang : 'en');
   const pack = () => FM.pack(S.region || 'global');
 
@@ -29,6 +34,11 @@
     indonesia: { name: 'Siti Rahmawati', age: 47, sex: 'female', country: 'Indonesia' },
     global: { name: 'Alex Morgan', age: 45, sex: 'male', country: '' }
   };
+  if (S.autoDemo) {
+    S.profile = Object.assign({ demo: true }, DEMO[S.region] || DEMO.global);
+    LS.set('profile', S.profile);
+    if (!location.hash || location.hash === '#/welcome') history.replaceState(null, '', location.pathname + location.search + '#/home');
+  }
 
   function setLang(l) {
     FM.lang = l; LS.set('lang', l);
@@ -161,7 +171,7 @@
     <header class="top"><div class="brand">
       <div class="grow"><div class="logo-mark">${b.name && b.name !== 'FlexiMed' ? esc(b.name) : 'Flexi<b>Med</b>'}</div>${partner}</div>
       ${FM.online ? '' : `<span class="net">${t('offline')}</span>`}
-      <button class="chip-region" data-act="region">${pk.flag} ${esc(pk.label)} · ${pk.currency}</button>
+      <button class="chip-region" data-act="region">${pk.flag} ${esc(S.region === 'global' ? t('global_label') : pk.label)} · ${pk.currency} · ${FM.lang.toUpperCase()}</button>
     </div></header>
     <main class="fade">${inner}</main>
     <nav class="tabbar">${TABS.map(([r, ic, k]) => `<a class="tab ${active === r ? 'on' : ''}" href="#/${r}"><span class="ic">${ic}</span>${t(k)}</a>`).join('')}</nav>`;
@@ -183,28 +193,29 @@
   const VIEWS = {};
 
   VIEWS.welcome = () => {
-    const sel = S.region || 'gcc';
+    const sel = S.region || 'global';
     const pk = FM.pack(sel);
     return `<div class="welcome fade">
       <div class="logo-mark" style="font-size:28px">Flexi<b>Med</b></div>
       <div class="tiny" style="color:rgba(255,255,255,.55);margin-top:3px">${t('tagline')}</div>
       <h1>${t('welcome_title')}</h1><p>${t('welcome_sub')}</p>
-      <div class="lbl" style="color:rgba(255,255,255,.6);margin-top:18px">${t('choose_region')}</div>
-      <div class="regions">${['gcc', 'kenya', 'nigeria', 'indonesia'].map(id => { const p = FM.pack(id); return `<button class="reg ${id === sel ? 'on' : ''}" data-reg="${id}"><span class="f">${p.flag}</span><b>${esc(p.label)}</b><span>${p.languages.map(l => window.FM_LANGS[l]).join(' · ')} · ${p.currency}</span></button>`; }).join('')}
+      <button class="btn full" data-start="demo" style="margin-top:20px">${t('try_demo')} →</button>
+      <div class="tiny" style="color:rgba(255,255,255,.55);text-align:center;margin-top:6px">${t('skip_note')}</div>
+      <div class="lbl" style="color:rgba(255,255,255,.6);margin-top:20px">${t('choose_region')} · <span style="text-transform:none">${t('optional')}</span></div>
+      <div class="regions">${['global', 'gcc', 'kenya', 'nigeria', 'indonesia'].map(id => { const p = FM.pack(id); return `<button class="reg ${id === sel ? 'on' : ''}" data-reg="${id}" ${id === 'global' ? 'style="grid-column:1/-1"' : ''}><span class="f">${p.flag}</span><b>${esc(id === 'global' ? t('global_label') : p.label)}</b><span>${id === 'global' ? 'English · USD' : p.languages.map(l => window.FM_LANGS[l]).join(' · ') + ' · ' + p.currency}</span></button>`; }).join('')}
       </div>
       <div class="lbl" style="color:rgba(255,255,255,.6)">${t('choose_language')}</div>
-      <div class="langs" style="margin-top:8px">${pk.languages.concat(pk.languages.includes('en') ? [] : ['en']).map(l => `<button class="lang ${l === FM.lang ? 'on' : ''}" data-lang="${l}">${window.FM_LANGS[l]}</button>`).join('')}</div>
+      <div class="langs" style="margin-top:8px">${(sel === 'global' ? Object.keys(window.FM_LANGS) : pk.languages.concat(pk.languages.includes('en') ? [] : ['en'])).map(l => `<button class="lang ${l === FM.lang ? 'on' : ''}" data-lang="${l}">${window.FM_LANGS[l]}</button>`).join('')}</div>
       <div style="margin-top:auto" class="col">
-        <button class="btn full" data-start="demo">${t('try_demo')}</button>
         <div class="row" style="gap:8px"><input class="input grow" id="w-name" placeholder="${t('your_name')}" style="background:rgba(255,255,255,.95)"><button class="btn line" data-start="own">${t('continue')}</button></div>
         <div class="tiny" style="color:rgba(255,255,255,.45);text-align:center;margin-top:6px">${t('demo')}</div>
       </div></div>`;
   };
   VIEWS.welcome.mount = () => {
     app.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => { S.region = b.dataset.reg; LS.set('region', S.region); setLang(FM.pack(S.region).defaultLang); render(); });
-    app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { if (!S.region) { S.region = 'gcc'; LS.set('region', 'gcc'); } setLang(b.dataset.lang); render(); });
+    app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { if (!S.region) { S.region = 'global'; LS.set('region', 'global'); } setLang(b.dataset.lang); render(); });
     app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
-      if (!S.region) { S.region = 'gcc'; LS.set('region', 'gcc'); }
+      if (!S.region) { S.region = 'global'; LS.set('region', 'global'); }
       const own = b.dataset.start === 'own', nm = ($('#w-name').value || '').trim();
       if (own && !nm) { $('#w-name').focus(); return; }
       const base = DEMO[S.region] || DEMO.global;
@@ -621,7 +632,21 @@
 
   /* ── Actions ───────────────────────────────────────────────────────────── */
   const ACT = {
-    region() { go('/more'); },
+    region() {
+      const draw = sc => {
+        const pk = pack();
+        sc.querySelector('.sheet').innerHTML = `<h3 class="page-h" style="font-size:22px">${t('switch_title')}</h3>
+          <div class="lbl" style="margin:12px 0 8px">${t('region')} · ${t('currency')}</div>
+          <div class="col">${['global', 'gcc', 'kenya', 'nigeria', 'indonesia'].map(id => { const p = FM.pack(id); return `<button class="btn ${id === S.region ? '' : 'line'} full" data-r="${id}" style="justify-content:flex-start">${p.flag} ${esc(id === 'global' ? t('global_label') : p.label)} <span class="right" style="opacity:.7;font-weight:500">${p.currency}</span></button>`; }).join('')}</div>
+          <div class="lbl" style="margin:14px 0 8px">${t('language')}</div>
+          <div class="chips">${(S.region === 'global' ? Object.keys(window.FM_LANGS) : [...new Set(pk.languages.concat(['en']))]).map(l => `<button class="chip ${l === FM.lang ? 'on' : ''}" data-l="${l}">${window.FM_LANGS[l]}</button>`).join('')}</div>
+          <button class="btn full" style="margin-top:16px" data-done>${t('continue')}</button>`;
+        sc.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { S.region = b.dataset.r; LS.set('region', S.region); const p = FM.pack(S.region); if (S.region !== 'global' && !p.languages.includes(FM.lang) && FM.lang !== 'en') setLang(p.defaultLang); render(); draw(sc); });
+        sc.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); render(); draw(sc); });
+        sc.querySelector('[data-done]').onclick = () => sc.remove();
+      };
+      draw(sheet(''));
+    },
     async accept() {
       try {
         await ensureUser();

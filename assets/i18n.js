@@ -4,6 +4,7 @@ window.FM_LANGS = { en: 'English', ar: 'العربية', fr: 'Français', sw: 'K
 window.FM_RTL = ['ar'];
 window.FM_I18N = {
 en: {
+  skip_note:'English and US dollars by default. You can change country, language and currency any time.', optional:'optional', global_label:'Global', switch_title:'Country, language & currency', currency:'Currency',
   why_spec:'{n} {g} specialists', why_exp:'{n} yrs avg. experience', why_fly:'{h} h flight from {c}',
   tagline:'Care without borders', demo:'Live demo · sample data · please don’t enter real medical records',
   welcome_title:'Where does your care journey start?', welcome_sub:'Choose your region. FlexiMed adapts the language, currency, payment options and destinations.',
@@ -46,6 +47,7 @@ en: {
   c_India:'India', c_Turkey:'Turkey', c_UAE:'UAE', c_Georgia:'Georgia'
 },
 ar: {
+  skip_note:'الإنجليزية والدولار الأمريكي افتراضياً. يمكنك تغيير البلد واللغة والعملة في أي وقت.', optional:'اختياري', global_label:'عالمي', switch_title:'البلد واللغة والعملة', currency:'العملة',
   why_spec:'{n} أخصائي في {g}', why_exp:'متوسط الخبرة {n} سنة', why_fly:'{h} ساعة طيران من {c}',
   tagline:'رعاية بلا حدود', demo:'عرض تجريبي مباشر · بيانات نموذجية · يُرجى عدم إدخال سجلات طبية حقيقية',
   welcome_title:'من أين تبدأ رحلة علاجك؟', welcome_sub:'اختر منطقتك. تتكيّف فليكسي‑ميد مع اللغة والعملة وطرق الدفع والوجهات.',
@@ -88,6 +90,7 @@ ar: {
   c_India:'الهند', c_Turkey:'تركيا', c_UAE:'الإمارات', c_Georgia:'جورجيا'
 },
 fr: {
+  skip_note:'Anglais et dollars US par défaut. Vous pouvez changer de pays, de langue et de devise à tout moment.', optional:'facultatif', global_label:'International', switch_title:'Pays, langue et devise', currency:'Devise',
   why_spec:'{n} spécialistes ({g})', why_exp:'{n} ans d’expérience en moyenne', why_fly:'{h} h de vol depuis {c}',
   tagline:'Des soins sans frontières', demo:'Démo en direct · données d’exemple · merci de ne pas saisir de vrais dossiers médicaux',
   welcome_title:'Où commence votre parcours de soins ?', welcome_sub:'Choisissez votre région. FlexiMed adapte la langue, la devise, les moyens de paiement et les destinations.',
@@ -130,6 +133,7 @@ fr: {
   c_India:'Inde', c_Turkey:'Turquie', c_UAE:'Émirats arabes unis', c_Georgia:'Géorgie'
 },
 sw: {
+  skip_note:'Kiingereza na dola za Marekani kwa chaguo-msingi. Unaweza kubadilisha nchi, lugha na sarafu wakati wowote.', optional:'si lazima', global_label:'Kimataifa', switch_title:'Nchi, lugha na sarafu', currency:'Sarafu',
   why_spec:'Wataalamu {n} wa {g}', why_exp:'Uzoefu wa wastani miaka {n}', why_fly:'Saa {h} za ndege kutoka {c}',
   tagline:'Huduma bila mipaka', demo:'Onyesho hai · data ya mfano · tafadhali usiweke rekodi halisi za matibabu',
   welcome_title:'Safari yako ya matibabu inaanzia wapi?', welcome_sub:'Chagua eneo lako. FlexiMed hubadilisha lugha, sarafu, njia za malipo na nchi za matibabu.',
@@ -172,6 +176,7 @@ sw: {
   c_India:'India', c_Turkey:'Uturuki', c_UAE:'Falme za Kiarabu', c_Georgia:'Georgia'
 },
 id: {
+  skip_note:'Bahasa Inggris dan dolar AS secara bawaan. Negara, bahasa, dan mata uang bisa diubah kapan saja.', optional:'opsional', global_label:'Global', switch_title:'Negara, bahasa & mata uang', currency:'Mata uang',
   why_spec:'{n} spesialis {g}', why_exp:'Rata-rata {n} tahun pengalaman', why_fly:'{h} jam terbang dari {c}',
   tagline:'Perawatan tanpa batas', demo:'Demo langsung · data contoh · mohon jangan masukkan rekam medis asli',
   welcome_title:'Dari mana perjalanan perawatan Anda dimulai?', welcome_sub:'Pilih wilayah Anda. FlexiMed menyesuaikan bahasa, mata uang, cara pembayaran, dan negara tujuan.',
