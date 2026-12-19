@@ -108,11 +108,13 @@
     if (!sb || !S.caseId || !FM.online) return;
     try {
       await ensureUser();
-      const [{ data: c }, { data: m }, { data: ev }] = await Promise.all([
+      const [{ data: c }, { data: m }, { data: ev }, { data: mine }] = await Promise.all([
         sb.from('cases').select('*').eq('id', S.caseId).maybeSingle(),
         sb.from('messages').select('*').eq('case_id', S.caseId).order('created_at'),
-        sb.from('case_events').select('*').eq('case_id', S.caseId).order('created_at')
+        sb.from('case_events').select('*').eq('case_id', S.caseId).order('created_at'),
+        sb.from('cases').select('id,ref,status,request,created_at').order('created_at', { ascending: false }).limit(10)
       ]);
+      S.myCases = mine || [];
       if (c) { S.caseRow = c; LS.set('caseRow', c); }
       else { S.caseId = null; S.caseRow = null; LS.del('caseId'); LS.del('caseRow'); }
       S.messages = m || []; S.events = ev || [];
@@ -236,6 +238,8 @@
     return frame(`<section class="hero">
         <div class="eyebrow">${t('hello')}${first ? ', ' + esc(first) : ''}</div>
         <h1>${t('home_q')}</h1>
+        <div class="search" style="margin-bottom:8px"><span>⭐</span><select id="pop" class="grow" style="border:none;outline:none;background:transparent;font-size:14px;min-width:0"><option value="">${t('popular')}</option>${popular().map(x => `<option value="${x.id}">${FM.P[x.id].icon} ${esc(FM.proc(x.id))} · ${x.n} ${t('specialists')}</option>`).join('')}</select></div>
+        <div class="tiny" style="color:rgba(255,255,255,.55);margin:0 0 6px 4px;position:relative">${t('or_search')}</div>
         <form class="search" id="srch"><span>🔎</span><input id="q" autocomplete="off" placeholder="${t('search_ph')}" list="plist"><datalist id="plist">${window.FM_PROCEDURES.map(p => `<option value="${esc(FM.proc(p.id))}">`).join('')}</datalist></form>
         <div class="stats"><div class="stat"><b>${hs.length}</b><span>${t('partners_n')}</span></div><div class="stat"><b>${nd.toLocaleString()}</b><span>${t('doctors_n')}</span></div><div class="stat"><b>${pk.destinations.length}</b><span>${t('countries_n')}</span></div></div>
       </section>${caseCard}
@@ -262,7 +266,16 @@
     };
     f.onsubmit = e => { e.preventDefault(); pick(); };
     q.addEventListener('change', pick);
+    $('#pop').onchange = e => { if (e.target.value) go('/find/' + e.target.value); };
   };
+  /* Treatments ranked by how many matching specialists the partner network has for this region */
+  const popCache = {};
+  function popular() {
+    const key = S.region || 'global';
+    if (!popCache[key]) popCache[key] = window.FM_PROCEDURES.map(p => ({ id: p.id, n: FM.match(p.id, pack()).reduce((a, x) => a + (x.n || 0), 0) }))
+      .filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+    return popCache[key];
+  }
 
   VIEWS.find = (r) => {
     const pk = pack();
@@ -271,6 +284,7 @@
       const groups = {};
       window.FM_PROCEDURES.forEach(p => (groups[p.g] = groups[p.g] || []).push(p));
       return frame(`<h1 class="page-h">${t('find_title')}</h1><p class="page-sub">${t('pick_procedure')}</p>
+        <div class="sec-h">⭐ ${t('popular')}</div><div class="chips">${popular().slice(0, 8).map(x => `<a class="chip teal" href="#/find/${x.id}">${FM.P[x.id].icon} ${esc(FM.proc(x.id))} · ${x.n}</a>`).join('')}</div>
         ${Object.keys(groups).map(g => `<div class="sec-h">${esc(FM.group(g))}</div><div class="col">${groups[g].map(p => `<a class="card row" href="#/find/${p.id}" style="color:inherit;margin:0"><span style="font-size:22px">${p.icon}</span><div class="grow"><b>${esc(FM.proc(p.id))}</b><div class="small muted">${Object.keys(p.price).filter(k => pk.destinations.includes(k)).map(k => FM.flag(k)).join(' ')} · ${p.stay} ${t('stay')}</div></div><span class="flip muted">›</span></a>`).join('')}</div>`).join('')}`, 'find');
     }
     const p = FM.P[procId];
@@ -329,38 +343,49 @@
       </table></div><div class="note small" style="margin-top:10px">${t('indicative')}</div>`, 'find');
   };
 
+  function hospDocs(h, g) {
+    const all = FM.docsBy[h.id] || [];
+    if (!g) return { main: [], other: all };
+    return { main: all.filter(d => d.g.includes(g)), other: all.filter(d => !d.g.includes(g)) };
+  }
   VIEWS.hospital = (r) => {
     const h = FM.H[r.a]; if (!h) { setTimeout(() => go('/find'), 0); return ''; }
     const pk = pack(), procId = r.b && FM.P[r.b] ? r.b : null, g = procId ? FM.P[procId].g : null;
-    let docs = FM.docsBy[h.id] || [];
-    if (g) { const f = docs.filter(d => d.g.includes(g)); if (f.length) docs = f.concat(docs.filter(d => !d.g.includes(g))); }
-    const fee = Math.min(...(FM.docsBy[h.id] || [{ f: 25 }]).map(d => d.f || 25));
+    const { main, other } = hospDocs(h, g);
+    const all = FM.docsBy[h.id] || [];
+    const fee = all.length ? Math.min(...all.map(d => d.f || 25)) : 25;
+    const otherSpecs = [...new Set(other.map(d => d.sp).filter(Boolean))].slice(0, 6);
     return frame(`<a class="small" href="${procId ? '#/find/' + procId : '#/find'}"><span class="flip">‹</span> ${t('back')}</a>
       <div class="row" style="margin:8px 0 4px"><div class="av" style="width:52px;height:52px;font-size:17px">${FM.initials(h.n)}</div>
       <div class="grow"><h1 class="page-h" style="font-size:22px;margin:0">${esc(h.n)}</h1><div class="small muted">${FM.flag(h.k)} ${esc(h.c)}${h.s ? ', ' + esc(h.s) : ''}, ${esc(FM.country(h.k))}</div></div></div>
+      ${procId ? `<div class="chip teal" style="margin:8px 0 2px">${FM.P[procId].icon} ${esc(FM.proc(procId))}</div>` : ''}
       <div class="chips" style="margin:10px 0">${h.g.filter(x => x !== 'general').slice(0, 8).map(x => `<span class="chip ${x === g ? 'teal' : ''}">${esc(FM.group(x))}</span>`).join('')}</div>
       <div class="grid2" style="margin-bottom:12px"><a class="btn" href="#/request/${h.id}/${procId || ''}">${t('request_plan')}</a><a class="btn line" href="#/consult/${h.id}">📹 ${t('book_consult')}</a></div>
       ${h.p ? `<div class="card"><div class="card-t" style="margin-bottom:6px">${t('about')}</div><div class="small" style="color:var(--text2)">${esc(h.p)}</div></div>` : ''}
-      <div class="sec-h">${t('doctors')} · ${docs.length}</div>
-      <div id="docs">${docList(docs, 0, 8, pk, h)}</div>
-      <div class="note small center" style="margin-top:8px">${t('consult_from')} ${FM.money(fee, pk)}</div>`, 'find');
+      ${g ? `<div class="sec-h">${esc(FM.tf('spec_for', { g: FM.group(g) }))} · ${main.length}</div>
+        <div id="docs-main">${main.length ? docList(main, 0, 10, pk, h, 'main') : `<div class="note small">${t('no_spec')}</div>`}</div>
+        ${other.length ? `<div class="sec-h" style="color:var(--text3)">${t('other_specs')} · ${other.length}</div>
+        <div class="small muted" style="margin:-4px 0 8px">${esc(otherSpecs.join(' · '))}${other.length > otherSpecs.length ? ' …' : ''}</div>
+        <div id="docs-other"><button class="btn line sm full" data-more-other="0">${t('show_other')} (${other.length})</button></div>` : ''}`
+      : `<div class="sec-h">${t('doctors')} · ${other.length}</div><div id="docs-other">${docList(other, 0, 10, pk, h, 'other')}</div>`}
+      <div class="note small center" style="margin-top:10px">${t('consult_from')} ${FM.money(fee, pk)}</div>`, 'find');
   };
-  function docList(docs, from, n, pk, h) {
+  function docList(docs, from, n, pk, h, key) {
     return docs.slice(from, from + n).map(d => `<div class="res" style="padding:11px"><div class="res-h">
       <div class="av" style="width:38px;height:38px;font-size:12.5px">${FM.initials(d.n)}</div>
       <div class="grow"><b style="font-size:14px">${esc(d.n)}</b><div class="small muted">${esc(d.sp || '')}${d.q ? ' · ' + esc(d.q) : ''}</div>
       <div class="tiny" style="margin-top:3px">${d.e ? `<span class="chip gold">${d.e} ${t('exp_years')}</span> ` : ''}<span class="chip">📹 ${FM.money(d.f || 25, pk)}</span></div></div>
       <a class="btn xs line" href="#/consult/${h.id}/${d.id}">${t('book')}</a></div></div>`).join('')
-      + (docs.length > from + n ? `<button class="btn line sm full" data-more="${from + n}">${t('show_more')} (${docs.length - from - n})</button>` : '');
+      + (docs.length > from + n ? `<button class="btn line sm full" data-more-${key}="${from + n}">${t('show_more')} (${docs.length - from - n})</button>` : '');
   }
   VIEWS.hospital.mount = (r) => {
     const h = FM.H[r.a]; if (!h) return;
     const g = r.b && FM.P[r.b] ? FM.P[r.b].g : null;
-    let docs = FM.docsBy[h.id] || [];
-    if (g) { const f = docs.filter(d => d.g.includes(g)); if (f.length) docs = f.concat(docs.filter(d => !d.g.includes(g))); }
-    const wire = () => app.querySelectorAll('[data-more]').forEach(b => b.onclick = () => {
-      const from = +b.dataset.more; b.insertAdjacentHTML('beforebegin', docList(docs, from, 12, pack(), h)); b.remove(); wire();
-    });
+    const lists = hospDocs(h, g);
+    const wire = () => ['main', 'other'].forEach(key => app.querySelectorAll('[data-more-' + key + ']').forEach(b => b.onclick = () => {
+      const from = +b.getAttribute('data-more-' + key);
+      b.insertAdjacentHTML('beforebegin', docList(lists[key], from, from === 0 ? 10 : 12, pack(), h, key)); b.remove(); wire();
+    }));
     wire();
   };
 
@@ -445,7 +470,9 @@
         ${c.status === 'plan_ready' ? `<div class="grid2" style="margin-top:12px"><button class="btn" data-act="accept">${t('accept_plan')}</button><a class="btn line" href="#/finance">💳 ${t('t_finance')}</a></div>` : ''}
         </div></div>` : '';
     const evs = (S.events || []).slice(-4).reverse().map(e => `<div class="small row" style="padding:5px 0;border-bottom:1px dashed var(--border)"><span>${evIcon(e.kind)}</span><span class="grow">${esc(evLabel(e))}</span><span class="tiny muted">${FM.timeAgo(e.created_at)}</span></div>`).join('');
+    const others = (S.myCases || []).filter(x => x.id !== c.id);
     return frame(`<div class="row"><h1 class="page-h grow">${t('case_title')}</h1><span class="chip mono">${esc(c.ref)}</span></div>
+      ${others.length ? `<div class="hscroll" style="margin:4px 0 10px"><span class="chip on">${esc(FM.proc(c.request.proc))}</span>${others.map(x => `<button class="chip" data-case="${x.id}">${esc(FM.proc(x.request.proc))} · ${t('st_' + x.status)}</button>`).join('')}</div>` : ''}
       <div class="card row"><span style="font-size:26px">${(FM.P[c.request.proc] || {}).icon || '🏥'}</span><div class="grow"><b>${esc(FM.proc(c.request.proc))}</b><div class="small muted">${c.request.hospital ? FM.flag(c.request.dest) + ' ' + esc(c.request.hospital) : ''}</div></div></div>
       <div class="card" style="margin-top:10px"><div class="tl">${FM.STATUSES.slice(0, 7).map((s, i) => `<div class="tl-i ${i < idx ? 'done' : i === idx ? 'now' : ''}"><div class="tl-d">${i < idx ? '✓' : i + 1}</div><div><div class="tl-t">${t('st_' + s)}</div>${i === 1 ? `<div class="tl-s">${t('s4')}</div>` : ''}</div></div>`).join('')}</div>
       <div class="note small">🩺 ${t('review_note')}</div></div>
@@ -469,6 +496,9 @@
   }
   VIEWS.case.mount = () => {
     drawChat();
+    app.querySelectorAll('[data-case]').forEach(b => b.onclick = async () => {
+      S.caseId = b.dataset.case; LS.set('caseId', S.caseId); S.messages = []; S.events = []; subscribe(); render();
+    });
     const f = $('#cmp'); if (!f) return;
     f.onsubmit = async e => {
       e.preventDefault();
@@ -485,6 +515,20 @@
     };
   };
 
+  /* A room opens 15 minutes before the booked time and stays open for 2 hours.
+     Anyone can still join early in the demo. */
+  function consultState(c) {
+    const ms = new Date(c.scheduled_at).getTime() - Date.now();
+    return ms <= 15 * 60000 && ms > -120 * 60000 ? 'live' : ms > 0 ? 'later' : 'past';
+  }
+  function consultCard(c) {
+    const st = consultState(c), url = 'https://meet.jit.si/' + encodeURIComponent(c.room);
+    const who = c.doctor_name ? esc(c.doctor_name) + (c.hospital_name ? '<div class="tiny muted">' + esc(c.hospital_name) + '</div>' : '') : esc(FM.group(c.specialty) || c.specialty);
+    return `<div class="card"><div class="row"><div class="av">${st === 'live' ? '🟢' : '📹'}</div><div class="grow"><b>${who}</b>
+      <div class="small muted">${new Date(c.scheduled_at).toLocaleString(FM.lang, { dateStyle: 'medium', timeStyle: 'short' })}${c.interpreter ? ' · ' + t('interpreter') : ''}</div></div></div>
+      <div class="row" style="margin-top:9px"><span class="chip ${st === 'live' ? 'green' : ''}">${st === 'live' ? t('room_open') : st === 'later' ? t('room_opens') : t('room_past')}</span>
+      <a class="btn sm ${st === 'live' ? '' : 'line'} right" target="_blank" rel="noopener" href="${url}">${st === 'live' ? t('join_call') : t('join_early')}</a></div></div>`;
+  }
   VIEWS.consult = async (r) => {
     await loadConsults();
     const pk = pack(), h = r.a ? FM.H[r.a] : null, d = r.b ? FM.D[r.b] : null;
@@ -493,30 +537,47 @@
     const dt = new Date(Date.now() + 86400000); dt.setHours(10, 0, 0, 0);
     const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     const langs = [...new Set(pk.languages.concat(['en']))];
-    const mine = S.consults.filter(c => c.status !== 'cancelled');
+    const mine = S.consults.filter(c => c.status !== 'cancelled').sort((x, y) => new Date(y.scheduled_at) - new Date(x.scheduled_at));
     return frame(`<h1 class="page-h">📹 ${t('consult_title')}</h1><p class="page-sub">${t('consult_sub')}</p>
-      ${d ? `<div class="card row"><div class="av">${FM.initials(d.n)}</div><div class="grow"><b>${esc(d.n)}</b><div class="small muted">${esc(d.sp)} · ${esc(h ? h.n : '')}</div></div><span class="chip">${FM.money(d.f || 25, pk)}</span></div>` : ''}
+      ${mine.length ? `<div class="sec-h">${t('consults_mine')}</div>${mine.slice(0, 3).map(consultCard).join('')}` : ''}
+      ${d ? `<div class="card row" style="margin-top:10px"><div class="av">${FM.initials(d.n)}</div><div class="grow"><b>${esc(d.n)}</b><div class="small muted">${esc(d.sp)} · ${esc(h ? h.n : '')}</div></div><span class="chip">${FM.money(d.f || 25, pk)}</span></div>`
+        : h ? `<div class="card row" style="margin-top:10px"><div class="av">${FM.initials(h.n)}</div><div class="grow"><b>${esc(h.n)}</b><div class="small muted">${FM.flag(h.k)} ${esc(h.c)}</div></div></div>` : ''}
       <form id="cf" class="card" style="margin-top:10px">
         <div class="field"><label>${t('f_specialty')}</label><select class="input" name="spec">${groups.map(g => `<option value="${g}" ${g === g0 ? 'selected' : ''}>${esc(FM.group(g))}</option>`).join('')}</select></div>
-        <div class="field"><label>${t('f_datetime')} · <span style="text-transform:none">${t('your_time')}</span></label><input class="input" type="datetime-local" name="when" value="${local}" required></div>
+        <div class="field"><label>${t('when_l')}</label><div class="seg" id="cwhen"><button type="button" data-v="now" class="on">${t('talk_now')}</button><button type="button" data-v="later">${t('schedule')}</button></div></div>
+        <div class="field hide" id="cdt"><label>${t('f_datetime')} · <span style="text-transform:none">${t('your_time')}</span></label><input class="input" type="datetime-local" name="when" value="${local}"></div>
         <div class="field"><label>${t('f_lang')}</label><select class="input" name="lang">${langs.map(l => `<option value="${l}" ${l === FM.lang ? 'selected' : ''}>${window.FM_LANGS[l]}</option>`).join('')}</select></div>
         <label class="check"><input type="checkbox" name="interp" ${FM.lang !== 'en' ? 'checked' : ''}> ${t('interpreter')}</label>
-        <button class="btn full" id="cf-go">${t('book')}</button></form>
-      ${mine.length ? `<div class="sec-h">${t('consults_mine')}</div>${mine.map(c => `<div class="card row"><div class="av">📹</div><div class="grow"><b>${esc(FM.group(c.specialty) || c.specialty)}</b><div class="small muted">${new Date(c.scheduled_at).toLocaleString(FM.lang)}</div></div><a class="btn sm" target="_blank" rel="noopener" href="https://meet.jit.si/${encodeURIComponent(c.room)}">${t('join_call')}</a></div>`).join('')}` : ''}`, 'case');
+        <button class="btn full" id="cf-go">${t('book')}</button>
+        <div class="tiny muted" style="margin-top:8px">${t('room_note')}</div></form>`, 'case');
   };
   VIEWS.consult.mount = (r) => {
     const f = $('#cf'); if (!f) return;
+    const h = r.a ? FM.H[r.a] : null, d = r.b ? FM.D[r.b] : null;
+    let mode = 'now';
+    app.querySelectorAll('#cwhen button').forEach(b => b.onclick = () => {
+      mode = b.dataset.v; app.querySelectorAll('#cwhen button').forEach(x => x.classList.toggle('on', x === b));
+      $('#cdt').classList.toggle('hide', mode === 'now');
+    });
     f.onsubmit = async e => {
       e.preventDefault();
       const btn = $('#cf-go'); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`;
-      const row = { patient_name: S.profile.name, specialty: f.spec.value, language: f.lang.value, interpreter: f.interp.checked, scheduled_at: new Date(f.when.value).toISOString(), region: S.region, case_id: S.caseId || null };
+      const when = mode === 'now' ? new Date() : new Date(f.when.value);
+      const row = { patient_name: S.profile.name, specialty: f.spec.value, language: f.lang.value, interpreter: f.interp.checked, scheduled_at: when.toISOString(), region: S.region, case_id: S.caseId || null };
+      const extra = { doctor_name: d ? d.n : null, doctor_id: d ? String(d.id) : null, hospital_name: h ? h.n : (S.caseRow && S.caseRow.request.hospital) || null };
       try {
         await ensureUser();
-        const { data, error } = await sb.from('consults').insert(row).select().single(); if (error) throw error;
-        if (S.caseId) await addEvent('consult_booked', { when: row.scheduled_at, specialty: row.specialty });
+        let res = await sb.from('consults').insert(Object.assign({}, row, extra)).select().single();
+        if (res.error && /column/i.test(res.error.message)) res = await sb.from('consults').insert(row).select().single(); // older database without doctor columns
+        if (res.error) throw res.error;
+        const data = Object.assign({}, extra, res.data);
+        if (S.caseId) await addEvent('consult_booked', { when: row.scheduled_at, specialty: row.specialty, doctor: extra.doctor_name });
         toast('✅ ' + t('booked'));
-        sheet(`<div class="center"><div style="font-size:40px">📹</div><h3 class="page-h">${t('booked')}</h3><p class="muted small">${new Date(data.scheduled_at).toLocaleString(FM.lang)}</p>
-          <a class="btn full" style="margin-top:14px" target="_blank" rel="noopener" href="https://meet.jit.si/${encodeURIComponent(data.room)}">${t('join_call')}</a></div>`);
+        const url = 'https://meet.jit.si/' + encodeURIComponent(data.room);
+        sheet(`<div class="center"><div style="font-size:40px">📹</div><h3 class="page-h">${t('booked')}</h3>
+          <p class="small">${data.doctor_name ? esc(data.doctor_name) : esc(FM.group(row.specialty))}</p>
+          <p class="muted small">${mode === 'now' ? t('coord_joining') : new Date(data.scheduled_at).toLocaleString(FM.lang, { dateStyle: 'medium', timeStyle: 'short' })}</p>
+          <a class="btn full" style="margin-top:14px" target="_blank" rel="noopener" href="${url}">${mode === 'now' ? t('join_call') : t('join_early')}</a></div>`);
         render();
       } catch (err) { console.warn(err); toast(t('saved_offline')); btn.disabled = false; btn.textContent = t('book'); }
     };

@@ -112,6 +112,9 @@ create table if not exists public.consults (
   status text not null default 'booked' check (status in ('booked','done','cancelled')),
   region text, created_at timestamptz not null default now()
 );
+alter table public.consults add column if not exists doctor_name text;
+alter table public.consults add column if not exists doctor_id text;
+alter table public.consults add column if not exists hospital_name text;
 alter table public.consults enable row level security;
 drop policy if exists consults_select on public.consults;
 create policy consults_select on public.consults for select using (patient_id = auth.uid() or public.is_admin());

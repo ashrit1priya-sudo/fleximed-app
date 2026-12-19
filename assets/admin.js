@@ -75,7 +75,14 @@ select id, 'Your name', 'owner' from auth.users where email = '${esc(S.user.emai
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'case_events' }, p => {
         if (p.new.case_id === S.caseId) { S.events.push(p.new); if (S.tab === 'case') draw(true); }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'consults' }, () => { loadConsults().then(() => { if (S.tab === 'consults') draw(); }); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'consults' }, p => {
+        if (p.eventType === 'INSERT') {
+          const c = p.new, soon = new Date(c.scheduled_at).getTime() - Date.now() < 15 * 60000;
+          toast('📹 ' + (soon ? 'Video call now: ' : 'Video call booked: ') + (c.patient_name || 'Patient') + (c.doctor_name ? ' with ' + c.doctor_name : ''));
+          beep(); if (soon) setTimeout(beep, 300);
+        }
+        loadConsults().then(() => { if (S.tab === 'consults') draw(); });
+      })
       .subscribe();
   }
   function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .06; o.start(); o.stop(a.currentTime + .15); } catch (e) {} }
@@ -241,11 +248,19 @@ select id, 'Your name', 'owner' from auth.users where email = '${esc(S.user.emai
   }
 
   /* ── Tele-consults ─────────────────────────────────────────────────────── */
-  VIEW.consults = () => `<h2 class="serif" style="font-size:26px;margin-bottom:12px">Tele-consultations</h2>
-    <div class="a-card"><table class="tbl"><tr><th>When</th><th>Patient</th><th>Specialty</th><th>Language</th><th>Region</th><th></th></tr>
-    ${S.consults.map(c => `<tr><td>${new Date(c.scheduled_at).toLocaleString()}</td><td>${esc(c.patient_name || '')}</td><td>${esc(FM.group(c.specialty))}</td><td>${esc((window.FM_LANGS[c.language] || c.language || ''))}${c.interpreter ? ' · interpreter' : ''}</td><td>${regionOf(c.region).flag}</td>
-      <td><a class="btn xs" target="_blank" rel="noopener" href="https://meet.jit.si/${encodeURIComponent(c.room)}">Join as doctor</a></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No consultations booked yet.</td></tr>'}</table>
-    <div class="tiny muted" style="margin-top:10px">Video calls run on Jitsi Meet. Join a few minutes early: the first person in may be asked to sign in to open the room.</div></div>`;
+  VIEW.consults = () => {
+    const now = Date.now();
+    const state = c => { const ms = new Date(c.scheduled_at).getTime() - now; return ms <= 15 * 60000 && ms > -120 * 60000 ? 'live' : ms > 0 ? 'later' : 'past'; };
+    const rows = S.consults.slice().sort((a, b) => (state(a) === 'live' ? -1 : 0) - (state(b) === 'live' ? -1 : 0) || new Date(b.scheduled_at) - new Date(a.scheduled_at));
+    return `<h2 class="serif" style="font-size:26px;margin-bottom:12px">Tele-consultations</h2>
+    <div class="a-card"><table class="tbl"><tr><th>When</th><th>Patient</th><th>Doctor / specialty</th><th>Language</th><th>Region</th><th>Room</th></tr>
+    ${rows.map(c => { const st = state(c); return `<tr style="${st === 'live' ? 'background:var(--greenL)' : ''}"><td>${new Date(c.scheduled_at).toLocaleString()}</td><td>${esc(c.patient_name || '')}</td>
+      <td>${c.doctor_name ? '<b>' + esc(c.doctor_name) + '</b><div class="tiny muted">' + esc(c.hospital_name || '') + '</div>' : esc(FM.group(c.specialty))}</td>
+      <td>${esc((window.FM_LANGS[c.language] || c.language || ''))}${c.interpreter ? ' · interpreter' : ''}</td><td>${regionOf(c.region).flag}</td>
+      <td><span class="chip ${st === 'live' ? 'green' : ''}">${st === 'live' ? 'Open now' : st === 'later' ? 'Opens 15 min before' : 'Finished'}</span>
+      <a class="btn xs ${st === 'live' ? '' : 'line'}" target="_blank" rel="noopener" href="https://meet.jit.si/${encodeURIComponent(c.room)}">Join</a></td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">No consultations booked yet.</td></tr>'}</table>
+    <div class="tiny muted" style="margin-top:10px">Rooms open 15 minutes before the booked time and stay open for 2 hours. “Talk now” requests appear here with a sound: join first, because Jitsi may ask the first person in to sign in.</div></div>`;
+  };
 
   /* ── Region packs (white-label) ────────────────────────────────────────── */
   VIEW.packs = () => {

@@ -67,6 +67,11 @@
   FM.P = {}; window.FM_PROCEDURES.forEach(p => FM.P[p.id] = p);
   FM.countries = [...new Set(D.hospitals.map(h => h.k))];
 
+  /* Facility type from the partner's name: outpatient clinics and medical centres are not offered for inpatient surgery */
+  FM.INPATIENT = ['cabg', 'angio', 'valve', 'knee', 'hip', 'spine', 'breastca', 'brain', 'kidneytx', 'livertx', 'sleeve'];
+  FM.ftype = h => /ayurved|wellness|panchakarma|bodhi|tigris|mekosha/i.test(h.n) ? 'wellness'
+    : /outpatient|medical cent(er|re)|clinic|dental|smile|surgecenter|family medical/i.test(h.n) && !/hospital/i.test(h.n) ? 'clinic' : 'hospital';
+
   /* Explainable match score for a procedure, from the patient's region */
   FM.match = function (procId, pack) {
     const p = FM.P[procId]; if (!p) return [];
@@ -79,7 +84,10 @@
       const fh = (pack.flightHours && pack.flightHours[k] != null) ? pack.flightHours[k] : 6;
       D.hospitals.filter(h => h.k === k && h.g.includes(p.g)).forEach(h => {
         const n = (h.gd && h.gd[p.g]) || 0;
-        if (p.g !== 'wellness' && n === 0 && !h.sp.length) return;
+        const ft = FM.ftype(h);
+        if (p.g === 'wellness') { if (ft !== 'wellness') return; }
+        else if (n === 0) return;                                    // no specialist for this treatment listed
+        if (FM.INPATIENT.includes(p.id) && ft !== 'hospital') return; // surgery needs a hospital, not an outpatient clinic
         const depth = Math.min(1, n / 12) * 34;
         const exp = h.ae ? Math.max(0, Math.min(1, (h.ae - 5) / 18)) * 20 : 9;
         const fly = 18 * (1 - Math.min(fh, 12) / 12);
