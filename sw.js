@@ -1,8 +1,8 @@
 /* FlexiMed service worker: keeps the app and its partner data usable offline.
    Backend calls (Supabase) always go to the network. */
-const VERSION = 'fm-v4';
-const SHELL = ['./', 'index.html', 'admin.html', 'manifest.webmanifest', 'assets/app.css?v=1', 'assets/config.js?v=1', 'assets/i18n.js?v=3',
-  'assets/data.js?v=1', 'assets/core.js?v=3', 'assets/patient.js?v=3', 'qr.html', 'assets/img/icon-192.png', 'assets/img/ehealthflex-logo.png',
+const VERSION = 'fm-v5';
+const SHELL = ['./', 'index.html', 'admin.html', 'manifest.webmanifest', 'assets/app.css?v=1', 'assets/config.js?v=1', 'assets/i18n.js?v=4',
+  'assets/data.js?v=2', 'assets/core.js?v=3', 'assets/patient.js?v=4', 'qr.html', 'assets/img/icon-192.png', 'assets/img/ehealthflex-logo.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
 self.addEventListener('install', e => {

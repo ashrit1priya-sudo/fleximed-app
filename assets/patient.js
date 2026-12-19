@@ -343,15 +343,18 @@
       </table></div><div class="note small" style="margin-top:10px">${t('indicative')}</div>`, 'find');
   };
 
+  /* Doctors for the chosen treatment first, then other specialists, then radiology & pathology */
   function hospDocs(h, g) {
     const all = FM.docsBy[h.id] || [];
-    if (!g) return { main: [], other: all };
-    return { main: all.filter(d => d.g.includes(g)), other: all.filter(d => !d.g.includes(g)) };
+    const main = g ? all.filter(d => d.g.includes(g)) : [];
+    const rest = all.filter(d => !main.includes(d));
+    const isDiag = d => d.g.includes('diagnostics') && d.g.every(x => x === 'diagnostics' || x === 'general');
+    return { main, other: rest.filter(d => !isDiag(d)), diag: rest.filter(isDiag) };
   }
   VIEWS.hospital = (r) => {
     const h = FM.H[r.a]; if (!h) { setTimeout(() => go('/find'), 0); return ''; }
     const pk = pack(), procId = r.b && FM.P[r.b] ? r.b : null, g = procId ? FM.P[procId].g : null;
-    const { main, other } = hospDocs(h, g);
+    const { main, other, diag } = hospDocs(h, g);
     const all = FM.docsBy[h.id] || [];
     const fee = all.length ? Math.min(...all.map(d => d.f || 25)) : 25;
     const otherSpecs = [...new Set(other.map(d => d.sp).filter(Boolean))].slice(0, 6);
@@ -368,12 +371,14 @@
         <div class="small muted" style="margin:-4px 0 8px">${esc(otherSpecs.join(' · '))}${other.length > otherSpecs.length ? ' …' : ''}</div>
         <div id="docs-other"><button class="btn line sm full" data-more-other="0">${t('show_other')} (${other.length})</button></div>` : ''}`
       : `<div class="sec-h">${t('doctors')} · ${other.length}</div><div id="docs-other">${docList(other, 0, 10, pk, h, 'other')}</div>`}
+      ${diag.length ? `<div class="sec-h" style="color:var(--text3)">🔬 ${esc(FM.group('diagnostics'))} · ${diag.length}</div>
+        <div id="docs-diag"><button class="btn line sm full" data-more-diag="0">${t('show_more')} (${diag.length})</button></div>` : ''}
       <div class="note small center" style="margin-top:10px">${t('consult_from')} ${FM.money(fee, pk)}</div>`, 'find');
   };
   function docList(docs, from, n, pk, h, key) {
     return docs.slice(from, from + n).map(d => `<div class="res" style="padding:11px"><div class="res-h">
       <div class="av" style="width:38px;height:38px;font-size:12.5px">${FM.initials(d.n)}</div>
-      <div class="grow"><b style="font-size:14px">${esc(d.n)}</b><div class="small muted">${esc(d.sp || '')}${d.q ? ' · ' + esc(d.q) : ''}</div>
+      <div class="grow"><b style="font-size:14px">${esc(d.n)}</b><div class="small muted">${esc(d.sp || t('spec_unlisted'))}${d.q ? ' · ' + esc(d.q) : ''}</div>
       <div class="tiny" style="margin-top:3px">${d.e ? `<span class="chip gold">${d.e} ${t('exp_years')}</span> ` : ''}<span class="chip">📹 ${FM.money(d.f || 25, pk)}</span></div></div>
       <a class="btn xs line" href="#/consult/${h.id}/${d.id}">${t('book')}</a></div></div>`).join('')
       + (docs.length > from + n ? `<button class="btn line sm full" data-more-${key}="${from + n}">${t('show_more')} (${docs.length - from - n})</button>` : '');
@@ -382,7 +387,7 @@
     const h = FM.H[r.a]; if (!h) return;
     const g = r.b && FM.P[r.b] ? FM.P[r.b].g : null;
     const lists = hospDocs(h, g);
-    const wire = () => ['main', 'other'].forEach(key => app.querySelectorAll('[data-more-' + key + ']').forEach(b => b.onclick = () => {
+    const wire = () => ['main', 'other', 'diag'].forEach(key => app.querySelectorAll('[data-more-' + key + ']').forEach(b => b.onclick = () => {
       const from = +b.getAttribute('data-more-' + key);
       b.insertAdjacentHTML('beforebegin', docList(lists[key], from, from === 0 ? 10 : 12, pack(), h, key)); b.remove(); wire();
     }));

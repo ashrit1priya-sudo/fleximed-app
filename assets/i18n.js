@@ -4,6 +4,7 @@ window.FM_LANGS = { en: 'English', ar: 'العربية', fr: 'Français', sw: 'K
 window.FM_RTL = ['ar'];
 window.FM_I18N = {
 en: {
+  g_diagnostics:'Radiology & pathology', spec_unlisted:'Specialty not listed',
   popular:'Popular treatments', or_search:'or search any treatment',
   spec_for:'{g} specialists', other_specs:'Other specialists at this hospital', show_other:'Show other specialists', no_spec:'No specialist for this treatment is listed here yet. Ask your coordinator.', when_l:'When', talk_now:'Talk now', schedule:'Schedule', room_open:'Room open', room_opens:'Opens 15 min before', room_past:'Finished', join_early:'Open room', room_note:'Video rooms open 15 minutes before the booked time. For “Talk now”, a coordinator joins you in the room.', coord_joining:'A coordinator will join you in the room shortly.',
   skip_note:'English and US dollars by default. You can change country, language and currency any time.', optional:'optional', global_label:'Global', switch_title:'Country, language & currency', currency:'Currency',
@@ -49,6 +50,7 @@ en: {
   c_India:'India', c_Turkey:'Turkey', c_UAE:'UAE', c_Georgia:'Georgia'
 },
 ar: {
+  g_diagnostics:'الأشعة وعلم الأمراض', spec_unlisted:'التخصص غير مذكور',
   popular:'العلاجات الأكثر طلباً', or_search:'أو ابحث عن أي علاج',
   spec_for:'أخصائيو {g}', other_specs:'أخصائيون آخرون في هذا المستشفى', show_other:'عرض الأخصائيين الآخرين', no_spec:'لا يوجد أخصائي مدرج لهذا العلاج هنا بعد. اسأل منسّقك.', when_l:'الموعد', talk_now:'تحدّث الآن', schedule:'حدّد موعداً', room_open:'الغرفة مفتوحة', room_opens:'تُفتح قبل الموعد بـ ١٥ دقيقة', room_past:'انتهت', join_early:'افتح الغرفة', room_note:'تُفتح غرف الفيديو قبل الموعد بـ ١٥ دقيقة. عند اختيار «تحدّث الآن» ينضم إليك منسّق في الغرفة.', coord_joining:'سينضم إليك منسّق في الغرفة قريباً.',
   skip_note:'الإنجليزية والدولار الأمريكي افتراضياً. يمكنك تغيير البلد واللغة والعملة في أي وقت.', optional:'اختياري', global_label:'عالمي', switch_title:'البلد واللغة والعملة', currency:'العملة',
@@ -94,6 +96,7 @@ ar: {
   c_India:'الهند', c_Turkey:'تركيا', c_UAE:'الإمارات', c_Georgia:'جورجيا'
 },
 fr: {
+  g_diagnostics:'Radiologie et pathologie', spec_unlisted:'Spécialité non précisée',
   popular:'Traitements les plus demandés', or_search:'ou recherchez un traitement',
   spec_for:'Spécialistes ({g})', other_specs:'Autres spécialistes de cet hôpital', show_other:'Voir les autres spécialistes', no_spec:'Aucun spécialiste de ce traitement n’est encore référencé ici. Demandez à votre coordinateur.', when_l:'Quand', talk_now:'Parler maintenant', schedule:'Planifier', room_open:'Salle ouverte', room_opens:'Ouvre 15 min avant', room_past:'Terminée', join_early:'Ouvrir la salle', room_note:'Les salles vidéo ouvrent 15 minutes avant l’heure prévue. Pour « Parler maintenant », un coordinateur vous rejoint.', coord_joining:'Un coordinateur va vous rejoindre dans la salle.',
   skip_note:'Anglais et dollars US par défaut. Vous pouvez changer de pays, de langue et de devise à tout moment.', optional:'facultatif', global_label:'International', switch_title:'Pays, langue et devise', currency:'Devise',
@@ -139,6 +142,7 @@ fr: {
   c_India:'Inde', c_Turkey:'Turquie', c_UAE:'Émirats arabes unis', c_Georgia:'Géorgie'
 },
 sw: {
+  g_diagnostics:'Radiolojia na patholojia', spec_unlisted:'Utaalamu haujaorodheshwa',
   popular:'Matibabu maarufu', or_search:'au tafuta matibabu yoyote',
   spec_for:'Wataalamu wa {g}', other_specs:'Wataalamu wengine wa hospitali hii', show_other:'Onyesha wataalamu wengine', no_spec:'Bado hakuna mtaalamu wa matibabu haya hapa. Muulize mratibu wako.', when_l:'Lini', talk_now:'Ongea sasa', schedule:'Panga muda', room_open:'Chumba kiko wazi', room_opens:'Hufunguliwa dakika 15 kabla', room_past:'Imekwisha', join_early:'Fungua chumba', room_note:'Vyumba vya video hufunguliwa dakika 15 kabla ya muda uliopangwa. Ukichagua “Ongea sasa”, mratibu atajiunga nawe.', coord_joining:'Mratibu atajiunga nawe chumbani hivi punde.',
   skip_note:'Kiingereza na dola za Marekani kwa chaguo-msingi. Unaweza kubadilisha nchi, lugha na sarafu wakati wowote.', optional:'si lazima', global_label:'Kimataifa', switch_title:'Nchi, lugha na sarafu', currency:'Sarafu',
@@ -184,6 +188,7 @@ sw: {
   c_India:'India', c_Turkey:'Uturuki', c_UAE:'Falme za Kiarabu', c_Georgia:'Georgia'
 },
 id: {
+  g_diagnostics:'Radiologi & patologi', spec_unlisted:'Spesialisasi belum dicantumkan',
   popular:'Perawatan populer', or_search:'atau cari perawatan apa pun',
   spec_for:'Spesialis {g}', other_specs:'Spesialis lain di rumah sakit ini', show_other:'Tampilkan spesialis lain', no_spec:'Belum ada spesialis untuk perawatan ini di sini. Tanyakan koordinator Anda.', when_l:'Kapan', talk_now:'Bicara sekarang', schedule:'Jadwalkan', room_open:'Ruang dibuka', room_opens:'Dibuka 15 menit sebelumnya', room_past:'Selesai', join_early:'Buka ruang', room_note:'Ruang video dibuka 15 menit sebelum jadwal. Untuk “Bicara sekarang”, koordinator akan bergabung dengan Anda.', coord_joining:'Koordinator akan segera bergabung di ruang.',
   skip_note:'Bahasa Inggris dan dolar AS secara bawaan. Negara, bahasa, dan mata uang bisa diubah kapan saja.', optional:'opsional', global_label:'Global', switch_title:'Negara, bahasa & mata uang', currency:'Mata uang',
